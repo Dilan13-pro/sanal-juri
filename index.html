@@ -5,7 +5,47 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Sunumunu kamera karşısında prova et; sanal jüri Türkçeni, sesini ve beden dilini değerlendirsin.">
 <title>Sanal Jüri | Sunum Koçu</title>
-<link rel="stylesheet" href="css/style.css">
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--tx:#1d1b18;--mu:#6b665e;--ac:#7a2e3a;--acx:#fff;--bd:#e4dfd5;--ok:#e3f2ea;--bad:#fbe9e7;--info:#e8eff8;--g:#2f7a5a;--r:#b3402f;--y:#c28a1d;--r-lg:16px}
+@media (prefers-color-scheme:dark){:root{--bg:#141311;--card:#1e1d1a;--tx:#f1eee7;--mu:#a49e92;--ac:#e08a97;--acx:#2a0f14;--bd:#35332e;--ok:#1c2f27;--bad:#392220;--info:#1d2634;--g:#6fc4a0;--r:#f0907f;--y:#e5b94f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:880px;margin:0 auto;padding:0 16px}
+.hero{padding:44px 0 26px}
+.eyebrow{margin:0;color:var(--ac);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:.78rem}
+h1{margin:.1em 0 .2em;font-size:clamp(2rem,6vw,3rem);line-height:1.1}
+.lead{color:var(--mu);max-width:56ch;margin:0}
+h2{margin:0 0 12px;font-size:1.15rem}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:var(--r-lg);padding:18px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.wide{grid-column:1/-1}
+@media (max-width:560px){.grid{grid-template-columns:1fr}}
+label{display:block;font-weight:600;font-size:.85rem;color:var(--mu);margin-bottom:6px}
+input,select,textarea{width:100%;padding:11px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit}
+input:focus,select:focus,textarea:focus,.btn:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.btn{padding:12px 20px;border:0;border-radius:10px;background:var(--ac);color:var(--acx);font:600 .95rem system-ui,sans-serif;cursor:pointer;margin-top:10px}
+.row .btn{margin-top:0}.btn.ghost{background:transparent;color:var(--tx);border:1px solid var(--bd)}.btn:disabled{opacity:.5;cursor:wait}
+.msg{min-height:1.4em;margin:10px 0 0;color:var(--r)}.muted{color:var(--mu);margin:0 0 10px}
+.video{position:relative;border-radius:12px;overflow:hidden;background:#000;aspect-ratio:4/3}
+.video video,.video canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.chip{margin-top:10px;padding:8px 12px;border-radius:10px;background:var(--bad);font-weight:600}
+.bar{height:8px;background:var(--bd);border-radius:6px;overflow:hidden;margin-top:12px}.bar span{display:block;height:100%;width:0;background:var(--ac);transition:width .4s}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0 4px;text-align:center}
+.stats small{display:block;color:var(--mu);font-size:.72rem}.stats b{font-size:1.05rem}
+.score{display:flex;align-items:center;gap:16px;margin-bottom:6px}
+.score .n{font-size:3rem;font-weight:800;line-height:1;color:var(--ac)}
+.cat{display:grid;grid-template-columns:110px 1fr 36px;align-items:center;gap:10px;margin:8px 0;font-size:.9rem}
+.track{height:10px;background:var(--bd);border-radius:6px;overflow:hidden}.track i{display:block;height:100%;border-radius:6px}
+.box{border-radius:12px;padding:12px 14px;margin-top:12px}.box h3{margin:0 0 6px;font-size:.78rem;text-transform:uppercase;letter-spacing:.05em}
+.box ul{margin:0;padding-left:18px}.box li{margin:5px 0}
+.ok{background:var(--ok)}.bad{background:var(--bad)}.info{background:var(--info)}
+.err-pair del{color:var(--r)}.err-pair ins{color:var(--g);text-decoration:none;font-weight:600}
+.hist{display:flex;align-items:flex-end;gap:8px;height:110px;margin-bottom:6px}
+.hist div{flex:1;background:var(--ac);border-radius:6px 6px 0 0;position:relative;min-height:6px;opacity:.85}
+.hist span{position:absolute;top:-20px;left:0;right:0;text-align:center;font-size:.72rem;color:var(--mu)}
+.foot{color:var(--mu);font-size:.8rem;padding-bottom:40px}
+
+</style>
 </head>
 <body>
 <header class="hero">
@@ -65,6 +105,322 @@
 </main>
 
 <footer class="wrap foot">Kamera görüntüsü tarayıcıda işlenir, kaydedilmez ve sunucuya gönderilmez. Yalnızca konuşma metni ve sayısal ölçümler değerlendirme için gönderilir.</footer>
-<script type="module" src="js/app.js"></script>
+<script type="module">
+const FILLERS = ["yani", "işte", "şey", "hani", "falan", "filan", "ııı", "eee", "aslında", "böyle", "ee"];
+const words = t => t.toLowerCase().replace(/[.,!?;:]/g, " ").split(/\s+/).filter(Boolean);
+
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const avg = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
+const pct = (n, d) => (d ? Math.round((n / d) * 100) : 0);
+const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24]];
+const JOINTS = [0, 11, 12, 13, 14, 15, 16, 23, 24];
+const WASM = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
+const MODEL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
+
+let poseModel = null;
+async function loadPose() {
+  if (poseModel) return poseModel;
+  // Kütüphane sadece burada yüklenir; yüklenemezse site yine de çalışır.
+  const { PoseLandmarker, FilesetResolver } = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm");
+  const fileset = await FilesetResolver.forVisionTasks(WASM);
+  poseModel = await PoseLandmarker.createFromOptions(fileset, {
+    baseOptions: { modelAssetPath: MODEL }, runningMode: "VIDEO", numPoses: 1,
+  });
+  return poseModel;
+}
+
+/** Her kare için sorunları döndürür: [{kind, label}] */
+function detectIssues(L) {
+  const [nose, le, re] = [L[0], L[7], L[8]];
+  const [ls, rs, lw, rw, lh, rh] = [L[11], L[12], L[15], L[16], L[23], L[24]];
+  const sw = Math.max(dist(ls, rs), 0.05), shY = (ls.y + rs.y) / 2, hipY = (lh.y + rh.y) / 2;
+  const hands = [lw, rw].filter(w => (w.visibility ?? 1) > 0.4);
+  const out = { issues: [], gesture: hands.some(w => w.y < hipY - 0.03) };
+  const add = (kind, label) => out.issues.push({ kind, label });
+
+  if (Math.abs(ls.y - rs.y) / sw > 0.18) add("tilt", "Omuzların eğik");
+  const yaw = (nose.x - (le.x + re.x) / 2) / Math.max(dist(le, re), 0.02);
+  if (Math.abs(yaw) > 0.45) add("away", "Kameradan uzağa bakıyorsun");
+  if (hands.some(w => dist(w, nose) / sw < 0.55)) add("face", "Elin yüzüne gidiyor");
+  if (hands.length === 2 && dist(lw, rw) / sw < 0.6 && lw.y > shY && lw.y < hipY && rw.y > shY && rw.y < hipY) add("cross", "Kolların/ ellerin kapalı");
+  if ((shY - nose.y) / sw < 0.5) add("slouch", "Öne çökük duruyorsun");
+  out.cx = (ls.x + rs.x) / 2 / sw;
+  return out;
+}
+
+class Analyzer {
+  constructor({ onStats, onIssue, onNeedManual }) {
+    Object.assign(this, { onStats, onIssue, onNeedManual });
+    this.reset();
+  }
+  reset() {
+    this.t0 = 0; this.text = ""; this.interim = ""; this.stream = null; this.rec = null; this.ctx = null;
+    this.timers = []; this.raf = 0; this.vol = []; this.pauses = 0; this.lastSound = Date.now();
+    this.cnt = { n: 0, lost: 0, tilt: 0, away: 0, face: 0, cross: 0, slouch: 0, gest: 0 };
+    this.cx = []; this.events = []; this.cool = {};
+  }
+  elapsed() { return (Date.now() - this.t0) / 1000; }
+
+  async start(video, canvas) {
+    this.reset();
+    this.video = video; this.canvas = canvas;
+    this.stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: true });
+    video.srcObject = this.stream; await video.play().catch(() => {});
+    let poseOk = true;
+    try { await loadPose(); } catch { poseOk = false; }
+    this.t0 = Date.now();
+    this.startAudio(); this.startSpeech();
+    if (poseOk) this.loop();
+    this.timers.push(setInterval(() => this.emit(), 500));
+    return poseOk;
+  }
+
+  emit() {
+    const s = this.elapsed(), n = words(this.text + " " + this.interim).length, wpm = s > 15 ? Math.round(n / (s / 60)) : 0;
+    const v = this.vol.at(-1) ?? 0;
+    this.onStats({ s, n, tempo: !wpm ? "-" : wpm > 170 ? "hızlı" : wpm < 90 ? "yavaş" : "iyi", ses: v < 1.5 ? "sessiz" : v < 4 ? "kısık" : "iyi" });
+  }
+
+  loop() {
+    const g = this.canvas.getContext("2d");
+    this.canvas.width = this.video.videoWidth || 640; this.canvas.height = this.video.videoHeight || 480;
+    let last = 0;
+    const tick = () => {
+      if (!this.stream) return;
+      const now = performance.now();
+      if (now - last > 100 && this.video.readyState >= 2) {
+        last = now;
+        const L = poseModel.detectForVideo(this.video, now).landmarks?.[0];
+        g.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        this.cnt.n++;
+        if (!L) { this.cnt.lost++; this.onIssue([{ kind: "lost", label: "Kameradan görünmüyorsun" }]); }
+        else { this.consume(detectIssues(L)); this.draw(g, L); }
+      }
+      this.raf = requestAnimationFrame(tick);
+    };
+    tick();
+  }
+
+  consume(r) {
+    const c = this.cnt;
+    r.issues.forEach(i => {
+      c[i.kind]++;
+      if (!this.cool[i.kind] || this.elapsed() - this.cool[i.kind] > 6) {
+        this.cool[i.kind] = this.elapsed();
+        this.events.push({ t: Math.round(this.elapsed()), label: i.label });
+      }
+    });
+    if (r.gesture) c.gest++;
+    this.cx.push(r.cx);
+    this.onIssue(r.issues, true);
+  }
+
+  draw(g, L) {
+    const W = this.canvas.width, H = this.canvas.height;
+    g.strokeStyle = "#e08a97"; g.fillStyle = "#fff"; g.lineWidth = 3;
+    BONES.forEach(([a, b]) => { g.beginPath(); g.moveTo(L[a].x * W, L[a].y * H); g.lineTo(L[b].x * W, L[b].y * H); g.stroke(); });
+    JOINTS.forEach(i => { g.beginPath(); g.arc(L[i].x * W, L[i].y * H, 5, 0, 7); g.fill(); });
+  }
+
+  startAudio() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AC();
+      const an = this.ctx.createAnalyser(); an.fftSize = 512;
+      this.ctx.createMediaStreamSource(this.stream).connect(an);
+      const buf = new Uint8Array(an.fftSize);
+      this.timers.push(setInterval(() => {
+        an.getByteTimeDomainData(buf);
+        let s = 0; for (const v of buf) s += (v - 128) ** 2;
+        const rms = (Math.sqrt(s / buf.length) / 128) * 100;
+        this.vol.push(rms);
+        if (rms > 2) { if (Date.now() - this.lastSound > 3000) this.pauses++; this.lastSound = Date.now(); }
+      }, 250));
+    } catch { /* ses ölçümü isteğe bağlı */ }
+  }
+
+  startSpeech() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { this.onNeedManual(); return; }
+    const r = new SR(); r.lang = "tr-TR"; r.continuous = true; r.interimResults = true;
+    r.onresult = e => {
+      let interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        if (e.results[i].isFinal) this.text += " " + e.results[i][0].transcript; else interim += e.results[i][0].transcript;
+      }
+      this.interim = interim;
+    };
+    r.onerror = () => this.onNeedManual();
+    r.onend = () => { if (this.rec === r && this.stream) { try { r.start(); } catch { /* zaten çalışıyor */ } } };
+    this.rec = r; try { r.start(); } catch { this.onNeedManual(); }
+  }
+
+  /** Oturumu bitirir, ölçümleri döndürür. */
+  stop() {
+    const dur = this.elapsed();
+    this.timers.forEach(clearInterval); cancelAnimationFrame(this.raf);
+    const r = this.rec; this.rec = null; try { r?.stop(); } catch { /* yok say */ }
+    this.stream?.getTracks().forEach(t => t.stop()); this.stream = null;
+    this.ctx?.close().catch(() => {});
+    const text = (this.text + " " + this.interim).trim(), w = words(text), c = this.cnt, ok = c.n - c.lost;
+    const m = avg(this.cx), sd = Math.sqrt(avg(this.cx.map(x => (x - m) ** 2)));
+    return {
+      text, events: this.events.slice(0, 40),
+      metrics: {
+        sureSn: Math.round(dur), kelime: w.length, dakikadaKelime: dur > 10 ? Math.round(w.length / (dur / 60)) : null,
+        dolguKelime: w.filter(x => FILLERS.includes(x)).length, uzunDuraksama: this.pauses, sesOrt: +avg(this.vol).toFixed(1),
+        poz: c.n ? {
+          goruntuDisiYuzde: pct(c.lost, c.n), omuzEgikYuzde: pct(c.tilt, ok), kameradanKacanBakisYuzde: pct(c.away, ok),
+          elHareketiYuzde: pct(c.gest, ok), elYuzeYuzde: pct(c.face, ok), kolKapaliYuzde: pct(c.cross, ok),
+          cokukDurusYuzde: pct(c.slouch, ok), sallanma: +sd.toFixed(2),
+        } : null,
+      },
+    };
+  }
+}
+
+
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+/* ---------- Geçmiş (localStorage, hata toleranslı) ---------- */
+const KEY = "sanalJuri.history.v1";
+const store = {
+  read() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } },
+  write(a) { try { localStorage.setItem(KEY, JSON.stringify(a.slice(-10))); } catch { /* depolama kapalı */ } },
+};
+function renderHistory() {
+  const h = store.read(), box = $("hist");
+  $("history").hidden = !h.length; box.replaceChildren();
+  h.forEach(x => {
+    const bar = el("div"); bar.style.height = Math.max(6, x.puan) + "%";
+    bar.title = `${x.topic || "Konu yok"} • ${new Date(x.t).toLocaleDateString("tr-TR")}`;
+    bar.append(el("span", "", x.puan)); box.append(bar);
+  });
+}
+$("clear").onclick = () => { store.write([]); renderHistory(); };
+
+/* ---------- Sunucu ---------- */
+async function api(body) {
+  const res = await fetch("/api/judge", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(j.error || "Sunucu hatası");
+  return j;
+}
+
+/* ---------- Oturum ---------- */
+let analyzer = null, target = 180;
+const say = t => { $("msg").textContent = t || ""; };
+
+analyzer = new Analyzer({
+  onNeedManual: () => { $("manual").hidden = false; },
+  onStats: s => {
+    $("lt").textContent = mmss(s.s); $("lw").textContent = s.n; $("lp").textContent = s.tempo; $("ls").textContent = s.ses;
+    $("prog").style.width = Math.min(100, (s.s / target) * 100) + "%";
+  },
+  onIssue: (issues, tracked) => {
+    const chip = $("chip");
+    chip.hidden = !issues.length; chip.textContent = issues.map(i => i.label).join(" • ");
+    if (tracked) $("lq").textContent = issues.length ? "dikkat" : "iyi";
+  },
+});
+
+$("start").onclick = async () => {
+  say("Kamera ve model hazırlanıyor…"); $("report").replaceChildren(); $("start").disabled = true;
+  target = +$("dur").value;
+  try {
+    const poseOk = await analyzer.start($("vid"), $("ov"));
+    say(poseOk ? "" : "Duruş modeli yüklenemedi (internet?). Ses ve metin analizi devam ediyor.");
+    $("stage").hidden = false; $("setup").hidden = true;
+  } catch {
+    say("Kamera/mikrofon izni verilmedi. Metni elle girerek devam edebilirsin.");
+    $("manual").hidden = false; $("start").disabled = false;
+  }
+};
+
+$("stop").onclick = () => {
+  const r = analyzer.stop();
+  $("stage").hidden = true; $("setup").hidden = false; $("start").disabled = false;
+  evaluate(r.text || $("tx").value.trim(), r.metrics, r.events);
+};
+$("sendtx").onclick = () => { const t = $("tx").value.trim(); if (t) evaluate(t, { sureSn: 0, kelime: words(t).length, poz: null }, []); };
+
+async function evaluate(text, metrics, events) {
+  const out = $("report"); out.replaceChildren();
+  if (words(text).length < 8) { say("Yeterli konuşma yakalanamadı. Metni elle ekleyebilirsin."); $("manual").hidden = false; return; }
+  say(""); out.append(el("p", "muted", "Jüri değerlendiriyor…"));
+  try {
+    const j = await api({ mode: "report", topic: $("topic").value, persona: $("persona").value, text, metrics });
+    const h = store.read(); h.push({ t: Date.now(), topic: $("topic").value, puan: j.puan ?? 0 }); store.write(h);
+    render(j, events); renderHistory();
+  } catch (e) { out.replaceChildren(el("p", "msg", "Hata: " + e.message)); }
+}
+
+/* ---------- Rapor ---------- */
+function list(cls, title, items) {
+  const d = el("div", "box " + cls); d.append(el("h3", "", title));
+  const u = el("ul"); items.forEach(t => u.append(el("li", "", t))); d.append(u); return d;
+}
+const colorFor = v => (v >= 75 ? "var(--g)" : v >= 50 ? "var(--y)" : "var(--r)");
+
+function render(j, events) {
+  const out = $("report"), c = el("div", "card");
+  const head = el("div", "score"); head.append(el("div", "n", `${j.puan ?? "?"}`), el("div", "", j.genel || ""));
+  c.append(head);
+
+  const names = { turkce: "Türkçe", beden: "Beden dili", ses: "Ses ve tempo", icerik: "İçerik" };
+  Object.entries(names).forEach(([k, label]) => {
+    const v = j.skorlar?.[k]; if (typeof v !== "number") return;
+    const row = el("div", "cat"), tr = el("div", "track"), fill = el("i");
+    fill.style.width = v + "%"; fill.style.background = colorFor(v); tr.append(fill);
+    row.append(el("span", "", label), tr, el("b", "", v)); c.append(row);
+  });
+
+  if (j.guclu?.length) c.append(list("ok", "Güçlü yanların", j.guclu));
+  if (j.turkce?.length) {
+    const d = el("div", "box bad"); d.append(el("h3", "", "Türkçe hataların")); const u = el("ul");
+    j.turkce.forEach(x => {
+      const li = el("li", "err-pair"), del = el("del", "", x.hata), ins = el("ins", "", x.dogrusu);
+      li.append(del, " → ", ins, el("span", "muted", ` (${x.neden})`)); u.append(li);
+    });
+    d.append(u); c.append(d);
+  }
+  if (j.beden?.length) c.append(list("info", "Beden dili", j.beden));
+  if (events.length) c.append(list("info", "Zaman çizelgesi", events.slice(0, 8).map(e => `${mmss(e.t)} — ${e.label}`)));
+  if (j.ses_tempo?.length) c.append(list("info", "Ses ve tempo", j.ses_tempo));
+  if (j.calisma_plani?.length) c.append(list("ok", "Bir sonraki prova için", j.calisma_plani));
+
+  if (j.juri_sorusu) {
+    c.append(list("bad", "Jürinin sorusu", [j.juri_sorusu]));
+    const ta = el("textarea"); ta.rows = 3; ta.placeholder = "Soruyu cevapla…"; ta.style.marginTop = "10px";
+    const btn = el("button", "btn", "Cevabımı değerlendir"), res = el("div");
+    btn.onclick = async () => {
+      if (ta.value.trim().length < 5) return;
+      btn.disabled = true; btn.textContent = "Değerlendiriliyor…";
+      try {
+        const f = await api({ mode: "followup", topic: $("topic").value, persona: $("persona").value, question: j.juri_sorusu, answer: ta.value });
+        res.replaceChildren(list(f.puan >= 60 ? "ok" : "bad", `Cevap puanı: ${f.puan}/100`, [f.geri_bildirim, ...(f.daha_iyi ? ["Daha iyi cevap: " + f.daha_iyi] : [])]));
+      } catch (e) { res.replaceChildren(el("p", "msg", "Hata: " + e.message)); }
+      btn.disabled = false; btn.textContent = "Cevabımı değerlendir";
+    };
+    c.append(ta, btn, res);
+  }
+  out.replaceChildren(c); c.scrollIntoView({ behavior: "smooth" });
+}
+
+$("demo").onclick = () => render({
+  puan: 72, genel: "Konuya hâkimsin ve akışın net. Dolgu kelimeler ve kapalı kollar etkini düşürüyor.",
+  skorlar: { turkce: 68, beden: 61, ses: 80, icerik: 78 }, guclu: ["Giriş cümlen dikkat çekici", "Ses seviyen dengeli"],
+  turkce: [{ hata: "Yapay zeka eğitimi çok etkiliyor yani işte", dogrusu: "Yapay zekâ eğitimi önemli ölçüde etkiliyor", neden: "dolgu kelime, belirsiz ifade" }],
+  beden: ["Sunumun %35’inde kolların kapalıydı", "Zamanın %20’sinde kameradan uzağa baktın"],
+  ses_tempo: ["Dakikada 165 kelime: biraz hızlısın, cümle aralarında nefes al"],
+  calisma_plani: ["Her cümleden sonra 1 saniye dur", "Ellerini göğüs hizasında açık tut"],
+  juri_sorusu: "Bu iddiayı destekleyen somut bir veri gösterebilir misin?",
+}, [{ t: 12, label: "Kolların/ ellerin kapalı" }, { t: 41, label: "Kameradan uzağa bakıyorsun" }]);
+
+renderHistory();
+
+</script>
 </body>
 </html>
