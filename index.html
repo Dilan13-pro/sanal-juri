@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Sunumunu kamera karşısında prova et; sanal jüri Türkçeni, sesini ve beden dilini değerlendirsin.">
+<title>Sanal Jüri | Sunum Koçu</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">Sunum provası</p>
+    <h1>Sanal Jüri</h1>
+    <p class="lead">Kamera karşısında sun. Jüri Türkçeni, sesini ve duruşunu değerlendirsin, zor sorusunu sorsun. Görüntün cihazından çıkmaz.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="card" id="setup" aria-labelledby="h-setup">
+    <h2 id="h-setup">Provaya hazırlan</h2>
+    <div class="grid">
+      <div class="field wide"><label for="topic">Sunum konusu</label>
+        <input id="topic" maxlength="150" placeholder="Örn: Yapay zekânın eğitime etkisi"></div>
+      <div class="field"><label for="persona">Jüri tipi</label>
+        <select id="persona"><option value="dengeli">Dengeli jüri</option><option value="destekleyici">Destekleyici jüri</option><option value="sert">Sert jüri</option></select></div>
+      <div class="field"><label for="dur">Hedef süre</label>
+        <select id="dur"><option value="60">1 dakika</option><option value="180" selected>3 dakika</option><option value="300">5 dakika</option></select></div>
+    </div>
+    <div class="row">
+      <button class="btn" id="start">Provaya başla</button>
+      <button class="btn ghost" id="demo">Örnek raporu gör</button>
+    </div>
+    <p class="msg" id="msg" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="card" id="stage" hidden aria-label="Canlı prova">
+    <div class="video"><video id="vid" autoplay muted playsinline></video><canvas id="ov"></canvas></div>
+    <div class="chip" id="chip" hidden></div>
+    <div class="bar"><span id="prog"></span></div>
+    <div class="stats">
+      <div><small>Süre</small><b id="lt">0:00</b></div>
+      <div><small>Kelime</small><b id="lw">0</b></div>
+      <div><small>Tempo</small><b id="lp">-</b></div>
+      <div><small>Ses</small><b id="ls">-</b></div>
+      <div><small>Duruş</small><b id="lq">-</b></div>
+    </div>
+    <button class="btn" id="stop">Bitir ve jüriye sor</button>
+  </section>
+
+  <section class="card" id="manual" hidden>
+    <h2>Konuşma metni</h2>
+    <p class="muted">Otomatik yazıya çevirme çalışmadıysa metni buraya yazabilir veya yapıştırabilirsin.</p>
+    <textarea id="tx" rows="5"></textarea>
+    <button class="btn" id="sendtx">Metni jüriye gönder</button>
+  </section>
+
+  <section id="report" aria-live="polite"></section>
+
+  <section class="card" id="history" hidden>
+    <h2>İlerlemen</h2>
+    <div class="hist" id="hist"></div>
+    <button class="btn ghost" id="clear">Geçmişi sil</button>
+  </section>
+</main>
+
+<footer class="wrap foot">Kamera görüntüsü tarayıcıda işlenir, kaydedilmez ve sunucuya gönderilmez. Yalnızca konuşma metni ve sayısal ölçümler değerlendirme için gönderilir.</footer>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
