@@ -1,5 +1,3 @@
-import { PoseLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
-
 export const FILLERS = ["yani", "işte", "şey", "hani", "falan", "filan", "ııı", "eee", "aslında", "böyle", "ee"];
 export const words = t => t.toLowerCase().replace(/[.,!?;:]/g, " ").split(/\s+/).filter(Boolean);
 
@@ -14,6 +12,8 @@ const MODEL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/p
 let poseModel = null;
 async function loadPose() {
   if (poseModel) return poseModel;
+  // Kütüphane sadece burada yüklenir; yüklenemezse site yine de çalışır.
+  const { PoseLandmarker, FilesetResolver } = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm");
   const fileset = await FilesetResolver.forVisionTasks(WASM);
   poseModel = await PoseLandmarker.createFromOptions(fileset, {
     baseOptions: { modelAssetPath: MODEL }, runningMode: "VIDEO", numPoses: 1,
