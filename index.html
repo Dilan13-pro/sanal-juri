@@ -67,6 +67,7 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible{outline:2px solid var
       <div class="field"><label for="dur">Hedef süre</label>
         <select id="dur"><option value="60">1 dakika</option><option value="180" selected>3 dakika</option><option value="300">5 dakika</option></select></div>
     </div>
+    <label style="margin-top:12px"><input type="checkbox" id="voice" checked style="width:auto;margin-right:8px">Jüri sonuçları sesli okusun</label>
     <div class="row">
       <button class="btn" id="start">Provaya başla</button>
       <button class="btn ghost" id="demo">Örnek raporu gör</button>
@@ -284,6 +285,51 @@ const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
+/* ---------- Jüri sesi (tarayıcı konuşma sentezi) ---------- */
+const tts = {
+  ok: "speechSynthesis" in window, voice: null,
+  pick() {
+    const v = speechSynthesis.getVoices();
+    this.voice = v.find(x => x.lang === "tr-TR") || v.find(x => (x.lang || "").toLowerCase().startsWith("tr")) || null;
+  },
+  speak(text) {
+    if (!this.ok || !$("voice").checked || !text) return;
+    this.stop();
+    const u = new SpeechSynthesisUtterance(text), p = $("persona").value;
+    u.lang = "tr-TR"; if (this.voice) u.voice = this.voice;
+    u.rate = p === "sert" ? 1.0 : 0.95; u.pitch = p === "sert" ? 0.8 : p === "destekleyici" ? 1.1 : 1;
+    speechSynthesis.speak(u);
+  },
+  stop() { if (this.ok) speechSynthesis.cancel(); },
+};
+if (tts.ok) { tts.pick(); speechSynthesis.onvoiceschanged = () => tts.pick(); }
+
+/** Jürinin sesli konuşma metni: puan, somut hatalar, zaman noktaları, soru. */
+function narration(j, events) {
+  const parts = [`Puanın yüz üzerinden ${j.puan ?? "belirsiz"}.`, j.genel || ""];
+  (j.turkce || []).slice(0, 2).forEach(x => parts.push(`Türkçede şurada hata yaptın: ${x.hata}. Bunun yerine, ${x.dogrusu}, demelisin.`));
+  (events || []).slice(0, 2).forEach(e => parts.push(`${e.t}. saniyede şunu yaptın: ${e.label}.`));
+  (j.beden || []).slice(0, 1).forEach(x => parts.push(x));
+  (j.calisma_plani || []).slice(0, 1).forEach(x => parts.push(`Bir sonraki provada şunu dene: ${x}.`));
+  if (j.juri_sorusu) parts.push(`Şimdi sorum şu: ${j.juri_sorusu}`);
+  return parts.filter(Boolean).join(" ");
+}
+
+/** Mikrofonla cevap yazdırma (aç/kapa düğmesi). */
+function dictate(ta, btn) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { btn.disabled = true; btn.textContent = "Bu tarayıcıda sesle cevap yok"; return; }
+  if (btn._rec) { btn._rec.stop(); return; }
+  tts.stop();
+  const r = new SR(), base = ta.value.trim();
+  r.lang = "tr-TR"; r.continuous = true; r.interimResults = true;
+  r.onresult = e => { let t = ""; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript + " "; ta.value = (base + " " + t).trim(); };
+  const done = () => { btn._rec = null; btn.textContent = "🎤 Sesle cevapla"; };
+  r.onend = done; r.onerror = done;
+  btn._rec = r; btn.textContent = "⏹ Dinlemeyi bitir";
+  try { r.start(); } catch { done(); }
+}
+
 /* ---------- Geçmiş (localStorage, hata toleranslı) ---------- */
 const KEY = "sanalJuri.history.v1";
 const store = {
@@ -327,6 +373,7 @@ analyzer = new Analyzer({
 });
 
 $("start").onclick = async () => {
+  tts.stop();
   say("Kamera ve model hazırlanıyor…"); $("report").replaceChildren(); $("start").disabled = true;
   target = +$("dur").value;
   try {
@@ -368,6 +415,12 @@ function render(j, events) {
   const out = $("report"), c = el("div", "card");
   const head = el("div", "score"); head.append(el("div", "n", `${j.puan ?? "?"}`), el("div", "", j.genel || ""));
   c.append(head);
+  if (tts.ok) {
+    const vr = el("div", "row"), again = el("button", "btn ghost", "🔊 Jüriyi dinle"), mute = el("button", "btn ghost", "⏹ Sustur");
+    again.onclick = () => { const was = $("voice").checked; $("voice").checked = true; tts.speak(narration(j, events)); $("voice").checked = was; };
+    mute.onclick = () => tts.stop();
+    vr.append(again, mute); c.append(vr);
+  }
 
   const names = { turkce: "Türkçe", beden: "Beden dili", ses: "Ses ve tempo", icerik: "İçerik" };
   Object.entries(names).forEach(([k, label]) => {
@@ -400,13 +453,17 @@ function render(j, events) {
       btn.disabled = true; btn.textContent = "Değerlendiriliyor…";
       try {
         const f = await api({ mode: "followup", topic: $("topic").value, persona: $("persona").value, question: j.juri_sorusu, answer: ta.value });
+        tts.speak(`Cevabın ${f.puan} puan aldı. ${f.geri_bildirim} ${f.daha_iyi ? "Daha iyi bir cevap şöyle olabilirdi: " + f.daha_iyi : ""}`);
         res.replaceChildren(list(f.puan >= 60 ? "ok" : "bad", `Cevap puanı: ${f.puan}/100`, [f.geri_bildirim, ...(f.daha_iyi ? ["Daha iyi cevap: " + f.daha_iyi] : [])]));
       } catch (e) { res.replaceChildren(el("p", "msg", "Hata: " + e.message)); }
       btn.disabled = false; btn.textContent = "Cevabımı değerlendir";
     };
-    c.append(ta, btn, res);
+    const mic = el("button", "btn ghost", "🎤 Sesle cevapla"); mic.style.marginRight = "8px";
+    mic.onclick = () => dictate(ta, mic);
+    c.append(ta, mic, btn, res);
   }
   out.replaceChildren(c); c.scrollIntoView({ behavior: "smooth" });
+  tts.speak(narration(j, events));
 }
 
 $("demo").onclick = () => render({
