@@ -96,7 +96,7 @@ function render(j, events, metrics) {
     fill.style.width = v + "%"; fill.style.background = colorFor(v); tr.append(fill);
     row.append(el("span", "", label), tr, el("b", "", v)); c.append(row);
   });
-
+  if (j.guclu?.length) c.append(list("ok", "Güçlü yanların", j.guclu));
     if (metrics) {
     const m = [
       ["Süre", metrics.sureSn ? mmss(metrics.sureSn) : null],
@@ -140,6 +140,7 @@ function render(j, events, metrics) {
   const pb = el("button", "btn", "Raporu PDF olarak kaydet");
   pb.onclick = () => window.print();
   c.append(pb);
+}  out.replaceChildren(c); c.scrollIntoView({ behavior: "smooth" });
 }
 
 $("demo").onclick = () => render({
