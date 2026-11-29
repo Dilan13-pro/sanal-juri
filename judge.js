@@ -102,7 +102,7 @@ export default async function handler(req, res) {
       }
     );
     const data = await r.json();
-    if (!r.ok) return res.status(502).json({ error: data?.error?.message || "Model hatası" });
+    if (!r.ok) return res.status(502).json({ error: "[" + model + "] " + (data?.error?.message || "Model hatası") });
     const raw = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("");
     const m = raw.match(/\{[\s\S]*\}/);
     if (!m) return res.status(502).json({ error: "Cevap okunamadı, tekrar dene." });
