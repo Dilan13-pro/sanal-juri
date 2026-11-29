@@ -73,7 +73,7 @@ async function evaluate(text, metrics, events) {
   try {
     const j = await api({ mode: "report", topic: $("topic").value, persona: $("persona").value, text, metrics });
     const h = store.read(); h.push({ t: Date.now(), topic: $("topic").value, puan: j.puan ?? 0 }); store.write(h);
-    render(j, events); renderHistory();
+    render(j, events, metrics); renderHistory();
   } catch (e) { out.replaceChildren(el("p", "msg", "Hata: " + e.message)); }
 }
 
@@ -84,7 +84,7 @@ function list(cls, title, items) {
 }
 const colorFor = v => (v >= 75 ? "var(--g)" : v >= 50 ? "var(--y)" : "var(--r)");
 
-function render(j, events) {
+function render(j, events, metrics) {
   const out = $("report"), c = el("div", "card");
   const head = el("div", "score"); head.append(el("div", "n", `${j.puan ?? "?"}`), el("div", "", j.genel || ""));
   c.append(head);
@@ -97,7 +97,18 @@ function render(j, events) {
     row.append(el("span", "", label), tr, el("b", "", v)); c.append(row);
   });
 
-  if (j.guclu?.length) c.append(list("ok", "Güçlü yanların", j.guclu));
+    if (metrics) {
+    const m = [
+      ["Süre", metrics.sureSn ? mmss(metrics.sureSn) : null],
+      ["Kelime sayısı", metrics.kelime],
+      ["Dakikadaki kelime", metrics.dakikadaKelime],
+      ["Dolgu kelime", metrics.dolguKelime],
+      ["Uzun duraksama", metrics.uzunDuraksama],
+      ["Kolların kapalı olduğu süre (%)", metrics.poz?.kolKapaliYuzde],
+      ["Kameradan kaçan bakış (%)", metrics.poz?.kameradanKacanBakisYuzde],
+    ].filter(([, v]) => v != null).map(([k, v]) => `${k}: ${v}`);
+    if (m.length) c.append(list("info", "Ölçümler", m));
+  }
   if (j.turkce?.length) {
     const d = el("div", "box bad"); d.append(el("h3", "", "Türkçe hataların")); const u = el("ul");
     j.turkce.forEach(x => {
@@ -126,7 +137,9 @@ function render(j, events) {
     };
     c.append(ta, btn, res);
   }
-  out.replaceChildren(c); c.scrollIntoView({ behavior: "smooth" });
+  const pb = el("button", "btn", "Raporu PDF olarak kaydet");
+  pb.onclick = () => window.print();
+  c.append(pb);
 }
 
 $("demo").onclick = () => render({
