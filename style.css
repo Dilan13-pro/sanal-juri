@@ -36,3 +36,10 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible{outline:2px solid var
 .hist div{flex:1;background:var(--ac);border-radius:6px 6px 0 0;position:relative;min-height:6px;opacity:.85}
 .hist span{position:absolute;top:-20px;left:0;right:0;text-align:center;font-size:.72rem;color:var(--mu)}
 .foot{color:var(--mu);font-size:.8rem;padding-bottom:40px}
+@media print {
+  :root { --bg:#fff !important; --card:#fff !important; --tx:#1d1b18 !important; --mu:#6b665e !important; }
+  body * { visibility: hidden; }
+  #report, #report * { visibility: visible; }
+  #report { position: absolute; left: 0; top: 0; width: 100%; }
+  #report button, #report textarea { display: none; }
+}
