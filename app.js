@@ -96,8 +96,8 @@ function render(j, events, metrics) {
     fill.style.width = v + "%"; fill.style.background = colorFor(v); tr.append(fill);
     row.append(el("span", "", label), tr, el("b", "", v)); c.append(row);
   });
-  if (j.guclu?.length) c.append(list("ok", "Güçlü yanların", j.guclu));
-    if (metrics) {
+
+  if (metrics) {
     const m = [
       ["Süre", metrics.sureSn ? mmss(metrics.sureSn) : null],
       ["Kelime sayısı", metrics.kelime],
@@ -109,6 +109,8 @@ function render(j, events, metrics) {
     ].filter(([, v]) => v != null).map(([k, v]) => `${k}: ${v}`);
     if (m.length) c.append(list("info", "Ölçümler", m));
   }
+
+  if (j.guclu?.length) c.append(list("ok", "Güçlü yanların", j.guclu));
   if (j.turkce?.length) {
     const d = el("div", "box bad"); d.append(el("h3", "", "Türkçe hataların")); const u = el("ul");
     j.turkce.forEach(x => {
@@ -137,10 +139,12 @@ function render(j, events, metrics) {
     };
     c.append(ta, btn, res);
   }
+
   const pb = el("button", "btn", "Raporu PDF olarak kaydet");
   pb.onclick = () => window.print();
   c.append(pb);
-}  out.replaceChildren(c); c.scrollIntoView({ behavior: "smooth" });
+
+  out.replaceChildren(c); c.scrollIntoView({ behavior: "smooth" });
 }
 
 $("demo").onclick = () => render({
