@@ -453,7 +453,7 @@ function list(cls, title, items) {
 }
 const colorFor = v => (v >= 75 ? "var(--g)" : v >= 50 ? "var(--y)" : "var(--r)");
 
-function render(j, events) {
+function render(j, events, silent) {
   const out = $("report"), c = el("div", "card");
   const head = el("div", "score"); head.append(el("div", "n", `${j.puan ?? "?"}`), el("div", "", j.genel || ""));
   c.append(head);
@@ -505,18 +505,40 @@ function render(j, events) {
     c.append(ta, mic, btn, res);
   }
   out.replaceChildren(c); c.scrollIntoView({ behavior: "smooth" });
-  tts.speak(narration(j, events));
+    if (!silent) tts.speak(narration(j, events));
 }
 
-$("demo").onclick = () => render({
-  puan: 72, genel: "Konuya hâkimsin ve akışın net. Dolgu kelimeler ve kapalı kollar etkini düşürüyor.",
-  skorlar: { turkce: 68, beden: 61, ses: 80, icerik: 78 }, guclu: ["Giriş cümlen dikkat çekici", "Ses seviyen dengeli"],
-  turkce: [{ hata: "Yapay zeka eğitimi çok etkiliyor yani işte", dogrusu: "Yapay zekâ eğitimi önemli ölçüde etkiliyor", neden: "dolgu kelime, belirsiz ifade" }],
-  beden: ["Sunumun %35’inde kolların kapalıydı", "Zamanın %20’sinde kameradan uzağa baktın"],
-  ses_tempo: ["Dakikada 165 kelime: biraz hızlısın, cümle aralarında nefes al"],
-  calisma_plani: ["Her cümleden sonra 1 saniye dur", "Ellerini göğüs hizasında açık tut"],
-  juri_sorusu: "Bu iddiayı destekleyen somut bir veri gösterebilir misin?",
-}, [{ t: 12, label: "Kolların/ ellerin kapalı" }, { t: 41, label: "Kameradan uzağa bakıyorsun" }]);
+const DEMOS = [
+  { r: { puan: 72, genel: "Konuya hâkimsin ve akışın net. Dolgu kelimeler ve kapalı kollar etkini düşürüyor.",
+      skorlar: { turkce: 68, beden: 61, ses: 80, icerik: 78 }, guclu: ["Giriş cümlen dikkat çekici", "Ses seviyen dengeli"],
+      turkce: [{ hata: "Yapay zeka eğitimi çok etkiliyor yani işte", dogrusu: "Yapay zekâ eğitimi önemli ölçüde etkiliyor", neden: "dolgu kelime, belirsiz ifade" }],
+      beden: ["Sunumun %35’inde kolların kapalıydı", "Zamanın %20’sinde kameradan uzağa baktın"],
+      ses_tempo: ["Dakikada 165 kelime: biraz hızlısın, cümle aralarında nefes al"],
+      calisma_plani: ["Her cümleden sonra 1 saniye dur", "Ellerini göğüs hizasında açık tut"],
+      juri_sorusu: "Bu iddiayı destekleyen somut bir veri gösterebilir misin?" },
+    e: [{ t: 12, label: "Kolların/ ellerin kapalı" }, { t: 41, label: "Kameradan uzağa bakıyorsun" }] },
+  { r: { puan: 58, genel: "Fikirlerin iyi ama sunumun dağınık ve çok hızlı. Duruşun da dikkatini çekiyor.",
+      skorlar: { turkce: 55, beden: 48, ses: 62, icerik: 66 }, guclu: ["Konuyu seçmen güncel ve ilgi çekici"],
+      turkce: [{ hata: "Bu konu hakkında şey yapacağım", dogrusu: "Bu konuyu anlatacağım", neden: "belirsiz fiil, dolgu kelime" }],
+      beden: ["Sunumun %40’ında omuzların eğikti", "Öne çökük duruş: %30"],
+      ses_tempo: ["Dakikada 190 kelime: çok hızlısın, önemli yerlerde yavaşla"],
+      calisma_plani: ["Her ana fikirden sonra 2 saniye sus", "Sırtını dik tutarak prova et"],
+      juri_sorusu: "Sunumunun ana mesajını tek cümleyle söyler misin?" },
+    e: [{ t: 8, label: "Öne çökük duruyorsun" }, { t: 25, label: "Omuzların eğik" }, { t: 52, label: "Elin yüzüne gidiyor" }] },
+  { r: { puan: 85, genel: "Akıcı, net ve özgüvenli bir sunum. Küçük jest ve tempo ayarlarıyla çok daha iyi olabilir.",
+      skorlar: { turkce: 88, beden: 82, ses: 86, icerik: 84 }, guclu: ["Örneklerin güçlüydü", "Tempon dengeliydi", "Kameraya düzenli baktın"],
+      turkce: [{ hata: "Çok fazla öğrenci bunu kullanıyorlar", dogrusu: "Çok fazla öğrenci bunu kullanıyor", neden: "özne-yüklem uyumu" }],
+      beden: ["Jestlerin doğaldı, sadece %12’sinde kameradan uzağa baktın"],
+      ses_tempo: ["Dakikada 135 kelime: ideal tempo"],
+      calisma_plani: ["Kapanışta bir saniye dur", "Bitirirken göz temasını koru"],
+      juri_sorusu: "Bu çözümün en büyük riski sence nedir?" },
+    e: [{ t: 33, label: "Kameradan uzağa bakıyorsun" }] },
+];
+let demoIdx = 0;
+$("demo").onclick = () => {
+  const d = DEMOS[demoIdx++ % DEMOS.length];
+  render(d.r, d.e, true);
+};
 
 renderHistory();
 /* ---------- İngilizce konuşma pratiği ---------- */
