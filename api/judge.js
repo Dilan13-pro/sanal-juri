@@ -15,7 +15,7 @@ function buildReport({ topic, persona, text, metrics }) {
 Konu: "${clip(topic, 150) || "belirtilmedi"}"
 
 KONUŞMA METNİ (otomatik yazıya çevrildi; noktalama ve büyük/küçük harf hatalarını sayma):
-"""${clip(text, 8000)}"""
+"""${clip(text, 40000)}"""
 
 ÖLÇÜMLER (JSON): ${JSON.stringify(metrics)}
 
