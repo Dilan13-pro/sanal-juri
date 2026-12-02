@@ -546,9 +546,23 @@ const DEMOS = [
     e: [{ t: 33, label: "Kameradan uzağa bakıyorsun" }] },
 ];
 let demoIdx = 0;
+const rnd = (a, b) => Math.round(a + Math.random() * (b - a));
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 $("demo").onclick = () => {
-  const d = DEMOS[demoIdx++ % DEMOS.length];
-  render(d.r, d.e, true);
+  const sk = { turkce: rnd(30, 98), beden: rnd(25, 98), ses: rnd(30, 98), icerik: rnd(35, 98) };
+  const puan = Math.round(sk.turkce * 0.3 + sk.icerik * 0.3 + sk.beden * 0.2 + sk.ses * 0.2);
+  const genel = puan >= 80 ? "Akıcı, net ve özgüvenli bir sunum. Küçük ayarlarla daha da iyi olur."
+    : puan >= 60 ? "Konuya hâkimsin ama bazı noktalar etkini düşürüyor. Doğru yoldasın."
+    : "Fikirlerin değerli ama sunum dağınık. Biraz daha prova büyük fark yaratır.";
+  render({
+    puan, genel, skorlar: sk,
+    guclu: ["Giriş cümlen dikkat çekici", "Konu seçimin güncel"],
+    turkce: [{ hata: "Yapay zeka eğitimi çok etkiliyor yani işte", dogrusu: "Yapay zekâ eğitimi önemli ölçüde etkiliyor", neden: "dolgu kelime, belirsiz ifade" }],
+    beden: ["Sunumun %" + rnd(10, 45) + "’inde kolların kapalıydı", "Zamanın %" + rnd(5, 35) + "’inde kameradan uzağa baktın"],
+    ses_tempo: ["Dakikada " + rnd(100, 190) + " kelime: tempona dikkat et, cümle aralarında nefes al"],
+    calisma_plani: ["Her cümleden sonra 1 saniye dur", "Ellerini göğüs hizasında açık tut"],
+    juri_sorusu: pick(["Bu iddiayı destekleyen somut bir veri gösterebilir misin?", "Sunumunun ana mesajını tek cümleyle söyler misin?", "Bu çözümün en büyük riski sence nedir?"]),
+  }, [{ t: rnd(5, 20), label: "Kolların/ ellerin kapalı" }, { t: rnd(30, 60), label: "Kameradan uzağa bakıyorsun" }], true);
 };
 
 renderHistory();
