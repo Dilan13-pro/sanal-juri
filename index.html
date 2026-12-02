@@ -197,17 +197,20 @@ class Analyzer {
     this.reset();
   }
   reset() {
-    this.t0 = 0; this.text = ""; this.interim = ""; this.stream = null; this.rec = null; this.ctx = null;
+    this.t0 = 0; this.text = ""; this.interim = ""; this.sessionFinal = ""; this.speechDead = false; this.stream = null; this.rec = null; this.ctx = null;
     this.timers = []; this.raf = 0; this.vol = []; this.pauses = 0; this.lastSound = Date.now();
     this.cnt = { n: 0, lost: 0, tilt: 0, away: 0, face: 0, cross: 0, slouch: 0, gest: 0 };
     this.cx = []; this.events = []; this.cool = {};
   }
   elapsed() { return (Date.now() - this.t0) / 1000; }
+  full() { return (this.text + " " + this.sessionFinal + " " + this.interim).trim(); }
 
   async start(video, canvas) {
     this.reset();
     this.video = video; this.canvas = canvas;
-    this.stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: true });
+    this.mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/i.test(navigator.platform));
+    // Telefonda mikrofon yazıya çevirmeye bırakılır; ses seviyesi ölçülmez.
+    this.stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: !this.mobile });
     video.srcObject = this.stream; await video.play().catch(() => {});
     let poseOk = true;
     try { await loadPose(); } catch { poseOk = false; }
@@ -219,9 +222,9 @@ class Analyzer {
   }
 
   emit() {
-    const s = this.elapsed(), n = words(this.text + " " + this.interim).length, wpm = s > 15 ? Math.round(n / (s / 60)) : 0;
+    const s = this.elapsed(), n = words(this.full()).length, wpm = s > 15 ? Math.round(n / (s / 60)) : 0;
     const v = this.vol.at(-1) ?? 0;
-    this.onStats({ s, n, tempo: !wpm ? "-" : wpm > 170 ? "hızlı" : wpm < 90 ? "yavaş" : "iyi", ses: v < 1.5 ? "sessiz" : v < 4 ? "kısık" : "iyi" });
+    this.onStats({ s, n, tempo: !wpm ? "-" : wpm > 170 ? "hızlı" : wpm < 90 ? "yavaş" : "iyi", ses: this.mobile ? "-" : v < 1.5 ? "sessiz" : v < 4 ? "kısık" : "iyi" });
   }
 
   loop() {
@@ -282,19 +285,27 @@ class Analyzer {
     } catch { /* ses ölçümü isteğe bağlı */ }
   }
 
-  startSpeech() {
+    startSpeech() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { this.onNeedManual(); return; }
     const r = new SR(); r.lang = "tr-TR"; r.continuous = true; r.interimResults = true;
     r.onresult = e => {
-      let interim = "";
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        if (e.results[i].isFinal) this.text += " " + e.results[i][0].transcript; else interim += e.results[i][0].transcript;
+      let fin = "", it = "";
+      for (let i = 0; i < e.results.length; i++) {
+        const t = e.results[i][0].transcript;
+        if (e.results[i].isFinal) fin += " " + t; else it += " " + t;
       }
-      this.interim = interim;
+      this.sessionFinal = fin; this.interim = it;
     };
-    r.onerror = () => this.onNeedManual();
-    r.onend = () => { if (this.rec === r && this.stream) { try { r.start(); } catch { /* zaten çalışıyor */ } } };
+    r.onerror = e => {
+      if (["not-allowed", "service-not-allowed", "audio-capture", "language-not-supported"].includes(e.error)) { this.speechDead = true; this.onNeedManual(); }
+    };
+    r.onend = () => {
+      this.text += " " + this.sessionFinal + " " + this.interim; this.sessionFinal = ""; this.interim = "";
+      if (this.rec === r && this.stream && !this.speechDead) {
+        setTimeout(() => { if (this.rec === r && this.stream) { try { r.start(); } catch { /* zaten çalışıyor */ } } }, 250);
+      }
+    };
     this.rec = r; try { r.start(); } catch { this.onNeedManual(); }
   }
 
@@ -305,13 +316,13 @@ class Analyzer {
     const r = this.rec; this.rec = null; try { r?.stop(); } catch { /* yok say */ }
     this.stream?.getTracks().forEach(t => t.stop()); this.stream = null;
     this.ctx?.close().catch(() => {});
-    const text = (this.text + " " + this.interim).trim(), w = words(text), c = this.cnt, ok = c.n - c.lost;
+    const text = this.full(), w = words(text), c = this.cnt, ok = c.n - c.lost;
     const m = avg(this.cx), sd = Math.sqrt(avg(this.cx.map(x => (x - m) ** 2)));
     return {
       text, events: this.events.slice(0, 40),
       metrics: {
         sureSn: Math.round(dur), kelime: w.length, dakikadaKelime: dur > 10 ? Math.round(w.length / (dur / 60)) : null,
-        dolguKelime: w.filter(x => FILLERS.includes(x)).length, uzunDuraksama: this.pauses, sesOrt: +avg(this.vol).toFixed(1),
+        dolguKelime: w.filter(x => FILLERS.includes(x)).length, uzunDuraksama: this.mobile ? null : this.pauses, sesOrt: this.mobile ? null : +avg(this.vol).toFixed(1),
         poz: c.n ? {
           goruntuDisiYuzde: pct(c.lost, c.n), omuzEgikYuzde: pct(c.tilt, ok), kameradanKacanBakisYuzde: pct(c.away, ok),
           elHareketiYuzde: pct(c.gest, ok), elYuzeYuzde: pct(c.face, ok), kolKapaliYuzde: pct(c.cross, ok),
